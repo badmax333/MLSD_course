@@ -45,12 +45,12 @@ uv run jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 Бейзлайны Б0, Б1 и LLM-судья этапа 2 на разметке команды Альфа-Банка (6 179 запросов, 7 интентов), раздел «Подготовка пилота» в дизайн-документе.
 
 - Ноутбук: [notebooks/hw3_models.ipynb](notebooks/hw3_models.ipynb), графики — `reports/hw3/`.
-- Код: `src/mlsd_course/hw3/` — предобработка и разбиение, бейзлайны, метрики с бутстрепом, судья на Mistral API с кэшем ответов.
+- Код: `src/mlsd_course/hw3/` — предобработка и разбиение, бейзлайны, метрики с бутстрепом, судья на Groq API (`qwen/qwen3.8-27b`) с кэшем ответов.
 - Данные банка в репозиторий не входят: xlsx кладётся в `data/raw/alfa/search_labels.xlsx`, обработанные таблицы и кэш — в `data/processed/alfa/`.
 
 ```bash
 uv sync --group eda
-export MISTRAL_API_KEY=...                      # нужен только для первого прогона судьи
+export GROQ_API_KEY=...                      # нужен только для первого прогона судьи
 uv run python -m mlsd_course.hw3.run_judge      # вызовы API, ответы кэшируются
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/hw3_models.ipynb
 ```
@@ -65,7 +65,7 @@ reports/hw3/          # графики ДЗ 3
 data/                 # описание датасетов (сырые данные не коммитим)
 data/synthetic/       # синтетический каталог фич банка (допущение)
 src/mlsd_course/eda/  # загрузчики, каталог, бейзлайны BM25/TF-IDF, R3/NDCG, симуляция релизов, согласие судьи
-src/mlsd_course/hw3/  # предобработка разметки, Б0/Б1, метрики, LLM-судья (Mistral)
+src/mlsd_course/hw3/  # предобработка разметки, Б0/Б1, метрики, LLM-судья (Groq, qwen/qwen3.8-27b)
 ```
 
 ## Автор

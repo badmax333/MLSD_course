@@ -1,7 +1,13 @@
-"""LLM-судья на Mistral API: оценки позиций топ-3, вердикт, объяснение, уверенность.
+"""LLM-судья на Groq API (OpenAI-совместимый chat completions): оценки позиций топ-3, вердикт,
+объяснение, уверенность.
 
-Каждый ответ API кэшируется на диск (ключ — модель, версия промпта, запрос, интент,
-выдача, номер повтора), поэтому повторный запуск ноутбука бесплатный.
+Модель по умолчанию — `qwen/qwen3.8-27b` (бесплатный тариф Groq). Mistral API выбран ранее,
+но бесплатный доступ к нему закрыт (ошибка 402), поэтому судья перенесён на Groq.
+
+Каждый ответ API кэшируется на диск (ключ — провайдер, модель, версия промпта, запрос, интент,
+выдача, номер повтора), поэтому повторный запуск ноутбука бесплатный. Клиент соблюдает лимиты
+бесплатного тарифа: не больше RPM запросов и TPM токенов в минуту, повтор при 429 с учётом
+retry-after.
 """
 
 from __future__ import annotations
@@ -10,23 +16,32 @@ import hashlib
 import json
 import os
 import random
+import re
+import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
 import numpy as np
 import pandas as pd
 
-API_URL = "https://api.mistral.ai/v1/chat/completions"
+PROVIDER = "groq"
+API_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_MODEL = "qwen/qwen3.8-27b"
 PROMPT_VERSION = "v1"
+MAX_TOKENS = 1024
 
-# Цены за 1 млн токенов (USD), прайс Mistral на момент замера: вход, выход.
+# Лимиты бесплатного тарифа Groq: запросов и токенов в минуту.
+RPM = 30
+TPM = 8000
+
+# Цены за 1 млн токенов (USD), прайс Groq на момент замера: вход, выход.
 PRICES = {
-    "mistral-small-latest": (0.1, 0.3),
-    "mistral-medium-latest": (0.4, 2.0),
+    "qwen/qwen3.8-27b": (0.8, 4.0),
+    "openai/gpt-oss-120b": (0.15, 0.75),
 }
 
 SYSTEM_PROMPT = """Ты — разметчик качества поиска в мобильном банке Альфа-Банка.
@@ -50,6 +65,8 @@ SYSTEM_PROMPT = """Ты — разметчик качества поиска в 
  "confidence": <число от 0 до 1>}
 Длина scores равна числу позиций в выдаче."""
 
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+
 
 def build_user_message(query: str, intent: str, top3: list[str]) -> str:
     lines = [f"Запрос: «{query}»", f"Интент (целевая фича): «{intent}»", "Топ-3 выдачи:"]
@@ -58,28 +75,89 @@ def build_user_message(query: str, intent: str, top3: list[str]) -> str:
 
 
 def _cache_key(model: str, query: str, intent: str, top3: list[str], repeat: int) -> str:
-    raw = json.dumps([PROMPT_VERSION, model, query, intent, top3, repeat], ensure_ascii=False)
+    raw = json.dumps(
+        [PROVIDER, PROMPT_VERSION, model, query, intent, top3, repeat], ensure_ascii=False
+    )
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()
 
 
+def strip_reasoning(content: str) -> str:
+    """Убирает блоки <think>…</think> и markdown-обёртку ```json, если они есть."""
+    text = _THINK_RE.sub("", content or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
+    return text
+
+
+class RateLimiter:
+    """Скользящее окно в минуту: не больше rpm запросов и tpm токенов (с запасом)."""
+
+    def __init__(self, rpm: int = RPM, tpm: int = TPM) -> None:
+        self.rpm = rpm
+        self.tpm = int(tpm * 0.9)
+        self.events: deque[tuple[float, int]] = deque()
+        self.lock = threading.Lock()
+        self.paused_until = 0.0
+
+    def acquire(self, est_tokens: int) -> None:
+        while True:
+            with self.lock:
+                now = time.time()
+                while self.events and now - self.events[0][0] >= 60:
+                    self.events.popleft()
+                used = sum(t for _, t in self.events)
+                ok = (
+                    now >= self.paused_until
+                    and len(self.events) < self.rpm
+                    and used + est_tokens <= self.tpm
+                )
+                if ok:
+                    self.events.append((now, est_tokens))
+                    return
+                waits = [max(self.paused_until - now, 0.0)]
+                if self.events and (len(self.events) >= self.rpm or used + est_tokens > self.tpm):
+                    waits.append(60 - (now - self.events[0][0]) + 0.1)
+                wait = max(max(waits), 0.1)
+            time.sleep(wait)
+
+    def pause(self, seconds: float) -> None:
+        with self.lock:
+            self.paused_until = max(self.paused_until, time.time() + seconds)
+
+
+def _retry_after_s(resp: httpx.Response | None) -> float | None:
+    if resp is None:
+        return None
+    val = resp.headers.get("retry-after")
+    if val:
+        try:
+            return float(val)
+        except ValueError:
+            pass
+    return None
+
+
 @dataclass
-class MistralClient:
-    """Минимальный клиент chat completions с повторами при 429/5xx и кэшем на диске."""
+class GroqClient:
+    """Минимальный клиент Groq chat completions с ограничением частоты, повторами и кэшем."""
 
     cache_dir: Path
     api_key: str | None = None
-    max_retries: int = 8
-    timeout: float = 60.0
+    max_retries: int = 10
+    timeout: float = 90.0
     offline: bool = False  # True — только кэш, без обращений к API
+    limiter: RateLimiter = field(default_factory=RateLimiter)
 
     def __post_init__(self) -> None:
         self.cache_dir = Path(self.cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        self.api_key = self.api_key or os.environ.get("MISTRAL_API_KEY")
+        self.api_key = self.api_key or os.environ.get("GROQ_API_KEY")
         self.api_calls = 0
+        self.tokens_used = 0
+        self._lock = threading.Lock()
 
     def _path(self, key: str) -> Path:
-        return self.cache_dir / f"{key}.json"
+        return self.cache_dir / f"groq_{key}.json"
 
     def chat(self, model: str, query: str, intent: str, top3: list[str], repeat: int) -> dict:
         path = self._path(_cache_key(model, query, intent, top3, repeat))
@@ -90,6 +168,7 @@ class MistralClient:
         body = {
             "model": model,
             "temperature": 0,
+            "max_tokens": MAX_TOKENS,
             "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -99,6 +178,7 @@ class MistralClient:
         headers = {"Authorization": f"Bearer {self.api_key}"}
         delay = 2.0
         for _attempt in range(self.max_retries):
+            self.limiter.acquire(700)
             t0 = time.time()
             try:
                 resp = httpx.post(API_URL, json=body, headers=headers, timeout=self.timeout)
@@ -106,7 +186,9 @@ class MistralClient:
                 resp = None
             if resp is not None and resp.status_code == 200:
                 data = resp.json()
+                usage = data.get("usage", {})
                 record = {
+                    "provider": PROVIDER,
                     "model": model,
                     "resolved_model": data.get("model"),
                     "prompt_version": PROMPT_VERSION,
@@ -114,27 +196,36 @@ class MistralClient:
                     "intent": intent,
                     "top3": top3,
                     "repeat": repeat,
-                    "content": data["choices"][0]["message"]["content"],
-                    "usage": data.get("usage", {}),
+                    "content": data["choices"][0]["message"].get("content") or "",
+                    "finish_reason": data["choices"][0].get("finish_reason"),
+                    "usage": usage,
                     "latency_s": round(time.time() - t0, 3),
                 }
-                self.api_calls += 1
+                with self._lock:
+                    self.api_calls += 1
+                    self.tokens_used += int(usage.get("total_tokens", 0))
                 path.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
                 return record
             if resp is not None and resp.status_code not in (429, 500, 502, 503, 504):
-                raise RuntimeError(f"Mistral API {resp.status_code}: {resp.text[:300]}")
-            retry_after = resp.headers.get("retry-after") if resp is not None else None
-            wait = float(retry_after) if retry_after else delay * (1 + random.random())
-            time.sleep(min(wait, 60))
+                raise RuntimeError(f"Groq API {resp.status_code}: {resp.text[:300]}")
+            wait = _retry_after_s(resp)
+            if wait is None:
+                wait = delay * (1 + random.random())
+            if resp is not None and resp.status_code == 429 and wait > 600:
+                raise RuntimeError(
+                    f"Groq API 429: дневной лимит, retry-after {wait:.0f} с ({query!r})"
+                )
+            self.limiter.pause(min(wait, 120))
+            time.sleep(min(wait, 120))
             delay *= 2
-        raise RuntimeError(f"Mistral API: исчерпаны повторы для {query!r}")
+        raise RuntimeError(f"Groq API: исчерпаны повторы для {query!r}")
 
 
 def parse_answer(content: str, n_positions: int) -> dict:
     """Разбор и самопроверка ответа: формат, длина оценок, согласованность вердикта."""
     out = {"valid": False, "consistent": False, "scores": None, "verdict": None}
     try:
-        obj = json.loads(content)
+        obj = json.loads(strip_reasoning(content))
         scores = [int(s) for s in obj["scores"]]
         verdict = str(obj["verdict"]).strip()
         conf = float(obj.get("confidence", np.nan))
@@ -157,7 +248,7 @@ def parse_answer(content: str, n_positions: int) -> dict:
 
 
 def judge_row(
-    client: MistralClient,
+    client: GroqClient,
     model: str,
     query: str,
     intent: str,
@@ -221,10 +312,10 @@ def judge_row(
 
 def judge_frame(
     df: pd.DataFrame,
-    client: MistralClient,
-    model: str = "mistral-small-latest",
-    repeats: int = 3,
-    workers: int = 4,
+    client: GroqClient,
+    model: str = DEFAULT_MODEL,
+    repeats: int = 1,
+    workers: int = 2,
 ) -> pd.DataFrame:
     """Прогон судьи по таблице (query, intent, top3_list); результат с тем же индексом."""
 
