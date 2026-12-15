@@ -31,7 +31,7 @@ class JudgeRequest(BaseModel):
 
 class BatchItem(JudgeRequest):
     baseline_position: float | None = Field(
-        default=None, description="Позиция целевой фичи в базовом прогоне; null — не было в топ-3"
+        default=None, ge=1, description="Позиция в базовом прогоне; null — не было в топ-3"
     )
 
 
@@ -81,8 +81,9 @@ class BatchResponse(BaseModel):
     results: list[BatchResult]
 
 
+# /health — async: отвечает, даже когда все потоки пула заняты ожиданием LLM.
 @app.get("/health")
-def health() -> dict:
+async def health() -> dict:
     s = pipeline.settings
     return {
         "status": "ok",

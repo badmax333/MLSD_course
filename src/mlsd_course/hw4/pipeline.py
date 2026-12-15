@@ -16,6 +16,7 @@ import os
 import random
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -52,7 +53,8 @@ class Settings:
     repeats: int = 1
     conf_threshold: float = 0.7
     cache_dir: Path = DEFAULT_CACHE
-    rpm: int = 30
+    rpm: int = 10  # бесплатный тариф Groq для qwen/qwen3.8-27b (документация на 15.12.2026)
+    batch_workers: int = 8  # параллельных вызовов судьи внутри одного /batch
     tpm: int = 8000
 
     @classmethod
@@ -65,7 +67,8 @@ class Settings:
             repeats=int(env("JUDGE_REPEATS", "1")),
             conf_threshold=float(env("JUDGE_CONF_THRESHOLD", "0.7")),
             cache_dir=Path(env("JUDGE_CACHE_DIR", str(DEFAULT_CACHE))),
-            rpm=int(env("JUDGE_RPM", "30")),
+            rpm=int(env("JUDGE_RPM", "10")),
+            batch_workers=int(env("JUDGE_BATCH_WORKERS", "8")),
             tpm=int(env("JUDGE_TPM", "8000")),
         )
 
@@ -211,15 +214,20 @@ class JudgePipeline:
             self.stats["escalated"] += int(out["escalate"])
         return out
 
-    def batch(self, items: list[dict], run_id: str | None = None) -> dict:
+    def batch(
+        self, items: list[dict], run_id: str | None = None, workers: int | None = None
+    ) -> dict:
         """Пакетный прогон: вердикты, R3 и NDCG@3, просадки против базового прогона.
 
         Элемент: query, intent, top3 и необязательный baseline_position — позиция целевой
         фичи в базовом прогоне (null — фичи не было в топ-3).
+        Элементы обрабатываются параллельно в workers потоках (по умолчанию batch_workers);
+        порядок результатов совпадает с порядком элементов.
         """
         t0 = time.perf_counter()
-        results = []
-        for item in items:
+        workers = workers or self.settings.batch_workers
+
+        def one(item: dict) -> dict:
             res = self.judge(item["query"], item["intent"], item["top3"])
             drop = None
             if "baseline_position" in item:
@@ -228,7 +236,10 @@ class JudgePipeline:
                 )
                 lost = base_ndcg > 0 and res["ndcg3"] == 0
                 drop = bool(lost or base_ndcg - res["ndcg3"] >= NDCG_DROP)
-            results.append({**res, "drop": drop})
+            return {**res, "drop": drop}
+
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            results = list(ex.map(one, items))
         n = len(results)
         summary = {
             "run_id": run_id,
