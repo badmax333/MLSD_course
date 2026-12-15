@@ -1,0 +1,69 @@
+{
+  "model": "qwen/qwen3.8-27b",
+  "api_calls": 4,
+  "n": 4,
+  "matches": 3,
+  "tokens": 2076,
+  "calls": [
+    {
+      "intent": "Альфа-Смарт",
+      "label": "ok",
+      "verdict": "ok",
+      "match": true,
+      "b0_verdict": "ok",
+      "escalate": false,
+      "confidence": 1.0,
+      "source": "api",
+      "tokens_in": 424,
+      "tokens_out": 112,
+      "service_latency_s": 0.7201,
+      "client_latency_s": 0.737,
+      "error": null
+    },
+    {
+      "intent": "Мои продукты",
+      "label": "ok",
+      "verdict": "ok",
+      "match": true,
+      "b0_verdict": "ok",
+      "escalate": false,
+      "confidence": 1.0,
+      "source": "api",
+      "tokens_in": 411,
+      "tokens_out": 91,
+      "service_latency_s": 0.5797,
+      "client_latency_s": 0.583,
+      "error": null
+    },
+    {
+      "intent": "Подключить Alfa Pay",
+      "label": "not_ok",
+      "verdict": "not_ok",
+      "match": true,
+      "b0_verdict": "not_ok",
+      "escalate": false,
+      "confidence": 0.95,
+      "source": "api",
+      "tokens_in": 414,
+      "tokens_out": 99,
+      "service_latency_s": 0.5271,
+      "client_latency_s": 0.53,
+      "error": null
+    },
+    {
+      "intent": "Кэшбек и скидки",
+      "label": "not_ok",
+      "verdict": "ok",
+      "match": false,
+      "b0_verdict": "not_ok",
+      "escalate": false,
+      "confidence": 0.95,
+      "source": "api",
+      "tokens_in": 420,
+      "tokens_out": 105,
+      "service_latency_s": 0.5013,
+      "client_latency_s": 0.504,
+      "error": null
+    }
+  ]
+}

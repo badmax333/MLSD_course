@@ -1,0 +1,325 @@
+{
+  "n_payloads": 86,
+  "llm_latency_mean_s": 0.861,
+  "llm_latency_p50_s": 0.675,
+  "llm_latency_p95_s": 1.321,
+  "cpu_count": 8,
+  "a_1worker": [
+    {
+      "concurrency": 1,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 3.85,
+      "rps": 519.92,
+      "p50_ms": 1.8,
+      "p95_ms": 2.3,
+      "p99_ms": 2.6,
+      "cpu_pct": 51.2,
+      "rss_mb": 197.5
+    },
+    {
+      "concurrency": 2,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 2.37,
+      "rps": 842.42,
+      "p50_ms": 2.2,
+      "p95_ms": 3.0,
+      "p99_ms": 3.5,
+      "cpu_pct": 80.2,
+      "rss_mb": 197.7
+    },
+    {
+      "concurrency": 4,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 1.99,
+      "rps": 1002.96,
+      "p50_ms": 3.6,
+      "p95_ms": 5.1,
+      "p99_ms": 6.2,
+      "cpu_pct": 100.0,
+      "rss_mb": 198.1
+    },
+    {
+      "concurrency": 8,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 1.95,
+      "rps": 1027.57,
+      "p50_ms": 7.3,
+      "p95_ms": 10.2,
+      "p99_ms": 13.5,
+      "cpu_pct": 104.1,
+      "rss_mb": 200.9
+    },
+    {
+      "concurrency": 16,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 1.9,
+      "rps": 1052.58,
+      "p50_ms": 14.5,
+      "p95_ms": 18.7,
+      "p99_ms": 21.2,
+      "cpu_pct": 104.7,
+      "rss_mb": 202.9
+    },
+    {
+      "concurrency": 32,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 1.95,
+      "rps": 1023.47,
+      "p50_ms": 28.8,
+      "p95_ms": 37.9,
+      "p99_ms": 100.6,
+      "cpu_pct": 104.6,
+      "rss_mb": 205.8
+    }
+  ],
+  "a_4workers": [
+    {
+      "concurrency": 1,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 3.97,
+      "rps": 503.19,
+      "p50_ms": 1.8,
+      "p95_ms": 2.4,
+      "p99_ms": 2.8,
+      "cpu_pct": 52.4,
+      "rss_mb": 825.8
+    },
+    {
+      "concurrency": 2,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 2.11,
+      "rps": 947.75,
+      "p50_ms": 1.9,
+      "p95_ms": 2.4,
+      "p99_ms": 3.2,
+      "cpu_pct": 101.4,
+      "rss_mb": 826.0
+    },
+    {
+      "concurrency": 4,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 1.78,
+      "rps": 1125.7,
+      "p50_ms": 2.9,
+      "p95_ms": 4.2,
+      "p99_ms": 8.4,
+      "cpu_pct": 130.9,
+      "rss_mb": 826.6
+    },
+    {
+      "concurrency": 8,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 1.1,
+      "rps": 1823.68,
+      "p50_ms": 3.2,
+      "p95_ms": 6.0,
+      "p99_ms": 11.8,
+      "cpu_pct": 231.8,
+      "rss_mb": 827.8
+    },
+    {
+      "concurrency": 16,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 0.86,
+      "rps": 2328.71,
+      "p50_ms": 4.7,
+      "p95_ms": 8.3,
+      "p99_ms": 21.9,
+      "cpu_pct": 288.4,
+      "rss_mb": 829.7
+    },
+    {
+      "concurrency": 32,
+      "requests": 2000,
+      "errors": 0,
+      "wall_s": 0.79,
+      "rps": 2546.44,
+      "p50_ms": 9.1,
+      "p95_ms": 19.6,
+      "p99_ms": 33.0,
+      "cpu_pct": 260.8,
+      "rss_mb": 832.4
+    }
+  ],
+  "b1_llm_no_limit": [
+    {
+      "concurrency": 1,
+      "requests": 60,
+      "errors": 0,
+      "wall_s": 47.8,
+      "rps": 1.26,
+      "p50_ms": 674.6,
+      "p95_ms": 1038.5,
+      "p99_ms": 3245.3,
+      "cpu_pct": 0.5,
+      "rss_mb": 197.2
+    },
+    {
+      "concurrency": 2,
+      "requests": 60,
+      "errors": 0,
+      "wall_s": 21.69,
+      "rps": 2.77,
+      "p50_ms": 676.6,
+      "p95_ms": 1265.3,
+      "p99_ms": 1504.1,
+      "cpu_pct": 0.7,
+      "rss_mb": 197.2
+    },
+    {
+      "concurrency": 4,
+      "requests": 60,
+      "errors": 0,
+      "wall_s": 16.05,
+      "rps": 3.74,
+      "p50_ms": 663.3,
+      "p95_ms": 1238.6,
+      "p99_ms": 6367.7,
+      "cpu_pct": 0.9,
+      "rss_mb": 197.3
+    },
+    {
+      "concurrency": 8,
+      "requests": 64,
+      "errors": 0,
+      "wall_s": 6.41,
+      "rps": 9.99,
+      "p50_ms": 678.0,
+      "p95_ms": 1078.2,
+      "p99_ms": 1292.9,
+      "cpu_pct": 1.9,
+      "rss_mb": 197.6
+    },
+    {
+      "concurrency": 16,
+      "requests": 128,
+      "errors": 0,
+      "wall_s": 11.13,
+      "rps": 11.5,
+      "p50_ms": 677.3,
+      "p95_ms": 1503.6,
+      "p99_ms": 4986.3,
+      "cpu_pct": 2.3,
+      "rss_mb": 198.1
+    },
+    {
+      "concurrency": 32,
+      "requests": 256,
+      "errors": 0,
+      "wall_s": 12.03,
+      "rps": 21.29,
+      "p50_ms": 681.9,
+      "p95_ms": 1224.4,
+      "p99_ms": 5604.7,
+      "cpu_pct": 3.2,
+      "rss_mb": 199.3
+    }
+  ],
+  "b2_llm_limit_30rpm": {
+    "concurrency": 8,
+    "requests": 45,
+    "errors": 0,
+    "wall_s": 62.06,
+    "rps": 0.73,
+    "p50_ms": 746.1,
+    "p95_ms": 58265.9,
+    "p99_ms": 58866.1
+  },
+  "b3_release_time": [
+    {
+      "provider": "Groq, бесплатный тариф",
+      "queries": 400,
+      "repeats": 1,
+      "calls": 400,
+      "hours": 96.0
+    },
+    {
+      "provider": "Groq, бесплатный тариф",
+      "queries": 400,
+      "repeats": 3,
+      "calls": 1200,
+      "hours": 288.0
+    },
+    {
+      "provider": "Groq, бесплатный тариф",
+      "queries": 6179,
+      "repeats": 1,
+      "calls": 6179,
+      "hours": 1464.0
+    },
+    {
+      "provider": "Groq, бесплатный тариф",
+      "queries": 6179,
+      "repeats": 3,
+      "calls": 18537,
+      "hours": 4440.0
+    },
+    {
+      "provider": "Groq, платный тариф (допущение)",
+      "queries": 400,
+      "repeats": 1,
+      "calls": 400,
+      "hours": 0.01
+    },
+    {
+      "provider": "Groq, платный тариф (допущение)",
+      "queries": 400,
+      "repeats": 3,
+      "calls": 1200,
+      "hours": 0.03
+    },
+    {
+      "provider": "Groq, платный тариф (допущение)",
+      "queries": 6179,
+      "repeats": 1,
+      "calls": 6179,
+      "hours": 0.18
+    },
+    {
+      "provider": "Groq, платный тариф (допущение)",
+      "queries": 6179,
+      "repeats": 3,
+      "calls": 18537,
+      "hours": 0.53
+    },
+    {
+      "provider": "AlfaGen, 1 инстанс (допущение)",
+      "queries": 400,
+      "repeats": 1,
+      "calls": 400,
+      "hours": 0.01
+    },
+    {
+      "provider": "AlfaGen, 1 инстанс (допущение)",
+      "queries": 400,
+      "repeats": 3,
+      "calls": 1200,
+      "hours": 0.03
+    },
+    {
+      "provider": "AlfaGen, 1 инстанс (допущение)",
+      "queries": 6179,
+      "repeats": 1,
+      "calls": 6179,
+      "hours": 0.17
+    },
+    {
+      "provider": "AlfaGen, 1 инстанс (допущение)",
+      "queries": 6179,
+      "repeats": 3,
+      "calls": 18537,
+      "hours": 0.51
+    }
+  ]
+}
