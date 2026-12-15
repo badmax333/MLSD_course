@@ -40,15 +40,33 @@ uv sync --group eda
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 ```
 
+## Модели (ДЗ 3)
+
+Бейзлайны Б0, Б1 и LLM-судья этапа 2 на разметке команды Альфа-Банка (6 179 запросов, 7 интентов), раздел «Подготовка пилота» в дизайн-документе.
+
+- Ноутбук: [notebooks/hw3_models.ipynb](notebooks/hw3_models.ipynb), графики — `reports/hw3/`.
+- Код: `src/mlsd_course/hw3/` — предобработка и разбиение, бейзлайны, метрики с бутстрепом, судья на Groq API (`qwen/qwen3.8-27b`) с кэшем ответов.
+- Данные банка в репозиторий не входят: xlsx кладётся в `data/raw/alfa/search_labels.xlsx`, обработанные таблицы и кэш — в `data/processed/alfa/`.
+- Для замера судьи реальные запросы и выдачи из разметки команды Альфа-Банка отправлены во внешний API Groq (86 вызовов). Кэш ответов LLM хранится локально в `data/processed/alfa/judge_cache_groq/` и не коммитится, поэтому без кэша и ключа ноутбук пропускает раздел судьи.
+
+```bash
+uv sync --group eda
+export GROQ_API_KEY=...                      # нужен только для первого прогона судьи
+uv run python -m mlsd_course.hw3.run_judge      # вызовы API, ответы кэшируются
+uv run jupyter nbconvert --to notebook --execute --inplace notebooks/hw3_models.ipynb
+```
+
 ## Структура
 
 ```text
 docs/                 # ML System Design Doc и BRD заказчика (brd.md, brd.docx)
-notebooks/            # EDA-ноутбук
+notebooks/            # EDA-ноутбук (ДЗ 2) и модели (ДЗ 3)
 reports/eda/          # отчёт EDA и графики
+reports/hw3/          # графики ДЗ 3
 data/                 # описание датасетов (сырые данные не коммитим)
 data/synthetic/       # синтетический каталог фич банка (допущение)
 src/mlsd_course/eda/  # загрузчики, каталог, бейзлайны BM25/TF-IDF, R3/NDCG, симуляция релизов, согласие судьи
+src/mlsd_course/hw3/  # предобработка разметки, Б0/Б1, метрики, LLM-судья (Groq, qwen/qwen3.8-27b)
 ```
 
 ## Автор
