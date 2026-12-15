@@ -47,6 +47,7 @@ uv run jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 - Ноутбук: [notebooks/hw3_models.ipynb](notebooks/hw3_models.ipynb), графики — `reports/hw3/`.
 - Код: `src/mlsd_course/hw3/` — предобработка и разбиение, бейзлайны, метрики с бутстрепом, судья на Groq API (`qwen/qwen3.8-27b`) с кэшем ответов.
 - Данные банка в репозиторий не входят: xlsx кладётся в `data/raw/alfa/search_labels.xlsx`, обработанные таблицы и кэш — в `data/processed/alfa/`.
+- Для замера судьи реальные запросы и выдачи из разметки команды Альфа-Банка отправлены во внешний API Groq (86 вызовов). Кэш ответов LLM хранится локально в `data/processed/alfa/judge_cache_groq/` и не коммитится, поэтому без кэша и ключа ноутбук пропускает раздел судьи.
 
 ```bash
 uv sync --group eda

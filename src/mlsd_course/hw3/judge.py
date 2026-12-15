@@ -228,13 +228,15 @@ def parse_answer(content: str, n_positions: int) -> dict:
         obj = json.loads(strip_reasoning(content))
         scores = [int(s) for s in obj["scores"]]
         verdict = str(obj["verdict"]).strip()
-        conf = float(obj.get("confidence", np.nan))
+        conf = float(obj["confidence"]) if "confidence" in obj else np.nan
     except (ValueError, KeyError, TypeError):
         return out
+    # Уверенность обязательна и должна лежать в [0, 1]; иначе ответ невалиден и уходит человеку.
     ok_format = (
         len(scores) == n_positions
         and all(s in (0, 1, 2) for s in scores)
         and verdict in ("ok", "not_ok")
+        and 0.0 <= conf <= 1.0
     )
     out.update(
         valid=ok_format,
@@ -293,6 +295,7 @@ def judge_row(
         or not all(a["consistent"] for a in valid)
         or agree < 1.0
         or conf < conf_threshold
+        or bool(np.isnan(conf))
     )
     return {
         "judge_pred": int(verdict == "not_ok"),
