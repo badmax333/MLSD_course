@@ -56,17 +56,38 @@ uv run python -m mlsd_course.hw3.run_judge      # вызовы API, ответы
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/hw3_models.ipynb
 ```
 
+## Инференс и нагрузочное тестирование (ДЗ 4)
+
+Сервис LLM-судьи на FastAPI и раздел 4 «Внедрение» в дизайн-документе: архитектура, инфраструктура, требования к работе системы, нагрузочное тестирование.
+
+- Код: `src/mlsd_course/hw4/` — сервис (`service.py`), пайплайн с запасным вердиктом Б0 и эскалацией (`pipeline.py`), пример клиента (`client.py`), нагрузочный тест (`load_test.py`), живые вызовы (`live_demo.py`). Контейнер — `Dockerfile`.
+- Ручки: `GET /health`, `POST /judge` (вердикт по одной выдаче), `POST /batch` (пакет: доля запросов с вердиктом ok, NDCG@3, просадки против базового прогона; элементы обрабатываются параллельно, `JUDGE_BATCH_WORKERS`, по умолчанию 8).
+- Ноутбук: [notebooks/hw4_inference.ipynb](notebooks/hw4_inference.ipynb), результаты и графики — `reports/hw4/` (только агрегаты).
+- По умолчанию сервис работает офлайн: ответы судьи из локального кэша, без кэша — запасной вердикт Б0 с эскалацией. Запасной Б0 сверяет выдачу со справочником «интент → целевая фича» (на размеченных 6 179 запросах совпадает с разметкой полностью, это не оценка качества), в отличие от Б0 из ДЗ 3, который сверял с названием интента (accuracy 0,734). Для живых вызовов нужны `JUDGE_OFFLINE=0`, `GROQ_API_KEY` и кэш, смонтированный с правом записи. Без кэша и ключа сервис можно проверить с имитацией LLM: `JUDGE_BACKEND=sim JUDGE_RPM=0 uv run uvicorn mlsd_course.hw4.service:app`. Для проверки сервиса 4 реальных запроса из разметки команды Альфа-Банка отправлены во внешний API Groq (всего за ДЗ 3–4 — 90 вызовов).
+
+```bash
+uv sync --group service --group eda
+uv run uvicorn mlsd_course.hw4.service:app --port 8000      # офлайн-режим
+uv run python -m mlsd_course.hw4.client                      # пример запросов к сервису
+uv run python -m mlsd_course.hw4.load_test                   # нагрузочный тест, около 5 минут
+uv run jupyter nbconvert --to notebook --execute --inplace notebooks/hw4_inference.ipynb
+docker build -t search-judge . && docker run -p 8000:8000 search-judge
+```
+
 ## Структура
 
 ```text
 docs/                 # ML System Design Doc и BRD заказчика (brd.md, brd.docx)
-notebooks/            # EDA-ноутбук (ДЗ 2) и модели (ДЗ 3)
+notebooks/            # EDA-ноутбук (ДЗ 2), модели (ДЗ 3), инференс и нагрузка (ДЗ 4)
 reports/eda/          # отчёт EDA и графики
 reports/hw3/          # графики ДЗ 3
+reports/hw4/          # результаты нагрузочного теста и живых вызовов (ДЗ 4)
 data/                 # описание датасетов (сырые данные не коммитим)
 data/synthetic/       # синтетический каталог фич банка (допущение)
 src/mlsd_course/eda/  # загрузчики, каталог, бейзлайны BM25/TF-IDF, R3/NDCG, симуляция релизов, согласие судьи
 src/mlsd_course/hw3/  # предобработка разметки, Б0/Б1, метрики, LLM-судья (Groq, qwen/qwen3.8-27b)
+src/mlsd_course/hw4/  # сервис FastAPI, пайплайн, клиент, нагрузочный тест
+Dockerfile            # контейнер сервиса
 ```
 
 ## Автор

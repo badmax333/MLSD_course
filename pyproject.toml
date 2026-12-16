@@ -25,6 +25,11 @@ eda = [
     "scikit-learn>=1.9.1",
     "scipy>=1.17.1",
 ]
+service = [
+    "fastapi>=0.115",
+    "httpx>=0.28.1",
+    "uvicorn>=0.30",
+]
 
 [tool.ruff]
 target-version = "py311"
